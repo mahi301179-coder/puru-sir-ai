@@ -1,0 +1,60 @@
+{
+  "class6": {
+    "science": [
+      "Food: Where Does It Come From",
+      "Components of Food",
+      "Fibre to Fabric",
+      "Sorting Materials into Groups",
+      "Separation of Substances"
+    ],
+    "math": [
+      "Knowing Our Numbers",
+      "Whole Numbers",
+      "Playing with Numbers",
+      "Basic Geometrical Ideas"
+    ]
+  },
+  "class7": {
+    "science": [
+      "Nutrition in Plants",
+      "Nutrition in Animals",
+      "Heat",
+      "Acids Bases and Salts"
+    ]
+  },
+  "class8": {
+    "science": [
+      "Crop Production and Management",
+      "Microorganisms",
+      "Synthetic Fibres and Plastics"
+    ]
+  },
+  "class9": {
+    "science": [
+      "Matter in Our Surroundings",
+      "Is Matter Around Us Pure",
+      "Atoms and Molecules"
+    ]
+  },
+  "class10": {
+    "science": [
+      "Chemical Reactions and Equations",
+      "Acids Bases and Salts",
+      "Metals and Non Metals"
+    ]
+  },
+  "class11": {
+    "science": [
+      "Some Basic Concepts of Chemistry",
+      "Structure of Atom",
+      "Classification of Elements and Periodicity in Properties"
+    ]
+  },
+  "class12": {
+    "science": [
+      "Solutions",
+      "Electrochemistry",
+      "Chemical Kinetics"
+    ]
+  }
+}

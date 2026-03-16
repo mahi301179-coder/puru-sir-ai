@@ -16,6 +16,9 @@ export default {
       fontFamily: {
         sans: ["Nunito", "sans-serif"],
         display: ["Poppins", "sans-serif"],
+        montserrat: ["Montserrat", "sans-serif"],
+        inter: ["Inter", "sans-serif"],
+        "open-sans": ["'Open Sans'", "sans-serif"],
       },
       colors: {
         border: "hsl(var(--border))",
@@ -95,5 +98,5 @@ export default {
       },
     },
   },
-  plugins: [require("tailwindcss-animate")],
+  plugins: [require("tailwindcss-animate"), require("@tailwindcss/typography")],
 } satisfies Config;

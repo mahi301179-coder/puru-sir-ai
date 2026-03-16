@@ -22,3 +22,20 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Secrets and Env
+.env
+.env.local
+.env.*.local
+
+# Build artifacts
+dist/
+build_log.txt
+
+# Local Data and Cache
+lesson_cache/
+vector_db/
+public/ncert/
+
+# Vite Timestamps
+vite.config.ts.timestamp-*

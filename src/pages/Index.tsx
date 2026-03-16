@@ -1,4 +1,5 @@
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { useState } from "react";
 import { motion } from "framer-motion";
 import { BookOpen, Brain, BarChart3, MessageCircle, Sparkles, Users, Award, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -32,6 +33,9 @@ const testimonials = [
 ];
 
 export default function Index() {
+  const navigate = useNavigate();
+  const classes = Array.from({ length: 7 }, (_, i) => String(i + 6));
+  const [selectedClass, setSelectedClass] = useState<string>("10");
   return (
     <div className="min-h-screen">
       <Navbar />
@@ -41,17 +45,39 @@ export default function Index() {
         <div className="container grid min-h-[85vh] items-center gap-8 py-16 md:grid-cols-2">
           <motion.div initial="hidden" animate="visible" variants={stagger}>
             <motion.div variants={fadeUp} className="mb-3 inline-flex items-center gap-2 rounded-full bg-accent/10 px-4 py-1.5 text-sm font-semibold text-accent">
-              <Clock className="h-4 w-4" /> 2-Day Free Trial
+              <Clock className="h-4 w-4" /> 3-Day Free Trial
             </motion.div>
             <motion.h1 variants={fadeUp} className="mb-4 font-display text-4xl font-extrabold leading-tight text-foreground md:text-5xl lg:text-6xl">
               Puru Sir — Your Personal <span className="text-primary">AI Teacher</span> for Classes 6 to 12
             </motion.h1>
             <motion.p variants={fadeUp} className="mb-8 max-w-lg text-lg text-muted-foreground">
-              Understand NCERT concepts with simple explanations, diagrams, and practice questions from your AI teacher. <strong className="text-accent">Start with 2-day free trial!</strong>
+              Understand NCERT concepts with simple explanations, diagrams, and practice questions from your AI teacher. <strong className="text-accent">Start with 3-day free trial!</strong>
             </motion.p>
-            <motion.div variants={fadeUp} className="flex flex-wrap gap-3">
+            <motion.div variants={fadeUp} className="flex flex-wrap items-center gap-3">
               <Link to="/signup"><Button size="lg" className="gradient-primary border-0 text-lg text-primary-foreground shadow-elevated">Start Free Trial</Button></Link>
-              <a href="#subjects"><Button size="lg" variant="outline" className="text-lg">Explore Subjects</Button></a>
+              <a href="#pricing"><Button size="lg" variant="outline" className="text-lg">View Pricing</Button></a>
+              <select
+                value={selectedClass}
+                onChange={(e) => setSelectedClass(e.target.value)}
+                className="h-11 rounded-xl border border-border bg-background px-3 text-sm font-bold"
+              >
+                {classes.map(c => <option key={c} value={c}>Class {c}</option>)}
+              </select>
+              <Button
+                size="lg"
+                className="text-lg"
+                onClick={() => {
+                  const user = (window as any).localStorage.getItem("puru_current_user_id");
+                  if (user) {
+                    navigate("/payment", { state: { classOverride: selectedClass } });
+                  } else {
+                    (window as any).localStorage.setItem("purusir_selected_class_for_payment", selectedClass);
+                    navigate("/signup", { state: { classPreselect: selectedClass, payAfterSignup: true } });
+                  }
+                }}
+              >
+                Instant Pay
+              </Button>
             </motion.div>
           </motion.div>
           <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.6, delay: 0.2 }} className="relative flex items-center justify-center">
@@ -157,8 +183,8 @@ export default function Index() {
       <section id="pricing" className="py-20">
         <div className="container">
           <h2 className="mb-3 text-center font-display text-3xl font-bold md:text-4xl">Simple, Student-Friendly Pricing</h2>
-          <p className="mb-2 text-center text-muted-foreground">Start learning with a 2-day free trial</p>
-          <div className="mx-auto mb-10 max-w-sm rounded-full bg-accent/10 py-2 text-center text-sm font-bold text-accent">🎁 Start with 2-day free trial!</div>
+          <p className="mb-2 text-center text-muted-foreground">Start learning with a 3-day free trial</p>
+          <div className="mx-auto mb-10 max-w-sm rounded-full bg-accent/10 py-2 text-center text-sm font-bold text-accent">🎁 Start with 3-day free trial!</div>
           <div className="mx-auto grid max-w-4xl gap-6 md:grid-cols-3">
             {pricingPlans.map((plan) => (
               <div key={plan.id} className={`relative rounded-2xl bg-card p-6 shadow-card transition-all hover:-translate-y-1 hover:shadow-elevated ${plan.popular ? "ring-2 ring-accent" : ""}`}>

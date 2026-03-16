@@ -13,7 +13,11 @@ import AskPuru from "./pages/AskPuru";
 import ProgressPage from "./pages/ProgressPage";
 import Subscribe from "./pages/Subscribe";
 import Admin from "./pages/Admin";
+import ParentDashboard from "./pages/ParentDashboard";
+import TeacherDashboard from "./pages/TeacherDashboard";
 import NotFound from "./pages/NotFound";
+import Payment from "./pages/Payment";
+import LessonPage from "./pages/LessonPage";
 
 const queryClient = new QueryClient();
 
@@ -33,6 +37,10 @@ const App = () => (
           <Route path="/ask-puru" element={<AskPuru />} />
           <Route path="/progress" element={<ProgressPage />} />
           <Route path="/subscribe" element={<Subscribe />} />
+          <Route path="/payment" element={<Payment />} />
+          <Route path="/lesson" element={<LessonPage />} />
+          <Route path="/parent-dashboard" element={<ParentDashboard />} />
+          <Route path="/teacher-dashboard" element={<TeacherDashboard />} />
           <Route path="/admin" element={<Admin />} />
           <Route path="*" element={<NotFound />} />
         </Routes>

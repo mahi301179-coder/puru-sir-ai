@@ -20,7 +20,7 @@ export default function Subscribe() {
           <PuruAvatar size="md" state="idle" message="Subscribe to unlock all features! 🚀" showBubble className="mx-auto" />
           <h1 className="mt-6 font-display text-3xl font-bold text-foreground">Upgrade to Premium</h1>
           <p className="mt-2 text-muted-foreground">Continue learning with unlimited access</p>
-          <div className="mx-auto mt-4 max-w-xs rounded-full bg-accent/10 py-2 text-center text-sm font-bold text-accent">🎁 2-day free trial included!</div>
+          <div className="mx-auto mt-4 max-w-xs rounded-full bg-accent/10 py-2 text-center text-sm font-bold text-accent">🎁 3-day free trial included!</div>
         </div>
 
         <div className="mx-auto grid max-w-4xl gap-6 md:grid-cols-3">

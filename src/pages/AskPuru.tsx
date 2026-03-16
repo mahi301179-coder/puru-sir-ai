@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Send, Trash2, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -6,6 +7,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import Navbar from "@/components/Navbar";
 import PuruAvatar from "@/components/PuruAvatar";
 import { getSubjects, type Stream } from "@/lib/data";
+import { getCurrentUser, validateUserStatus } from "@/utils/userManager";
+import { chatWithPuru } from "@/services/aiTeachingEngine";
+import { getSelectedClass, setSelectedClass } from "@/utils/classSelection";
 
 interface Message {
   id: number;
@@ -28,21 +32,43 @@ const mockResponses = [
 ];
 
 export default function AskPuru() {
+  const [params] = useSearchParams();
+  const user = getCurrentUser();
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [isTyping, setIsTyping] = useState(false);
   const [avatarState, setAvatarState] = useState<"idle" | "speaking" | "thinking">("idle");
-  const [classNum, setClassNum] = useState(10);
-  const [stream, setStream] = useState<Stream>("science");
-  const [subjectId, setSubjectId] = useState("math");
+  
+  const [classNum, setClassNum] = useState(getSelectedClass());
+  const [stream, setStream] = useState<Stream>((params.get("stream") as Stream) || "science");
+  const [subjectId, setSubjectId] = useState(params.get("subject") || "math");
+  
+  const [isTrialExpired, setIsTrialExpired] = useState(false);
   const chatEndRef = useRef<HTMLDivElement>(null);
-  const isTrialExpired = false;
+
+  useEffect(() => {
+    if (user) {
+      const validated = validateUserStatus(user);
+      setIsTrialExpired(validated.subscription_status === 'expired');
+      const enforced = Number(user.class_selected);
+      setSelectedClass(enforced);
+      setClassNum(enforced);
+    }
+  }, [user]);
+
+  // Handle incoming chapter requests
+  useEffect(() => {
+    const chapterName = params.get("chapter");
+    if (chapterName && messages.length === 0) {
+      sendMessage(`Explain the chapter: ${chapterName}`);
+    }
+  }, [params]);
 
   const subjects = getSubjects(classNum, stream);
 
   useEffect(() => { chatEndRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages]);
 
-  const sendMessage = (text: string) => {
+  const sendMessage = async (text: string) => {
     if (!text.trim() || isTrialExpired) return;
     const userMsg: Message = { id: Date.now(), role: "user", content: text };
     setMessages(prev => [...prev, userMsg]);
@@ -50,13 +76,17 @@ export default function AskPuru() {
     setIsTyping(true);
     setAvatarState("thinking");
 
-    setTimeout(() => {
-      const response = mockResponses[Math.floor(Math.random() * mockResponses.length)];
+    try {
+      const response = await chatWithPuru(text, String(classNum), subjectId, params.get("chapter") || undefined);
       setMessages(prev => [...prev, { id: Date.now() + 1, role: "assistant", content: response }]);
-      setIsTyping(false);
       setAvatarState("speaking");
-      setTimeout(() => setAvatarState("idle"), 2000);
-    }, 1500);
+      setTimeout(() => setAvatarState("idle"), 3000);
+    } catch (e) {
+      setMessages(prev => [...prev, { id: Date.now() + 1, role: "assistant", content: "I'm sorry, I'm having trouble connecting to my brain right now. Please try again in a moment!" }]);
+      setAvatarState("idle");
+    } finally {
+      setIsTyping(false);
+    }
   };
 
   return (
@@ -65,10 +95,6 @@ export default function AskPuru() {
       <div className="container flex flex-1 flex-col py-4">
         {/* Selectors */}
         <div className="mb-4 flex flex-wrap gap-2">
-          <Select value={String(classNum)} onValueChange={v => setClassNum(Number(v))}>
-            <SelectTrigger className="w-32"><SelectValue /></SelectTrigger>
-            <SelectContent>{Array.from({ length: 7 }, (_, i) => i + 6).map(c => <SelectItem key={c} value={String(c)}>Class {c}</SelectItem>)}</SelectContent>
-          </Select>
           {(classNum === 11 || classNum === 12) && (
             <Select value={stream} onValueChange={v => setStream(v as Stream)}>
               <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>

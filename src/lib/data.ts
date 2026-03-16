@@ -43,24 +43,40 @@ const subjectsClass11Arts: Subject[] = [
 ];
 
 export function getSubjects(classNum: number, stream?: Stream): Subject[] {
-  if (classNum >= 6 && classNum <= 10) return subjectsClass6to10;
-  if (classNum === 11 || classNum === 12) {
-    return stream === "arts" ? subjectsClass11Arts : subjectsClass11Science;
+  let base: Subject[] = [];
+  if (classNum >= 6 && classNum <= 10) base = subjectsClass6to10;
+  else if (classNum === 11 || classNum === 12) {
+    base = stream === "arts" ? subjectsClass11Arts : subjectsClass11Science;
+  } else {
+    base = subjectsClass6to10;
   }
-  return subjectsClass6to10;
+
+  // Return a copy with dynamic chapter counts based on class
+  return base.map(s => ({
+    ...s,
+    chapterCount: getChapters(s.id, classNum).length
+  }));
 }
 
-export function getChapters(subjectId: string): Chapter[] {
+export function getChapters(subjectId: string, classNum: number = 10): Chapter[] {
   // Mock chapters
   const chapterNames: Record<string, string[]> = {
-    math: ["Number Systems", "Polynomials", "Coordinate Geometry", "Linear Equations", "Triangles", "Quadrilaterals", "Areas", "Circles", "Surface Areas & Volumes", "Statistics", "Probability", "Real Numbers", "Pair of Linear Equations", "Arithmetic Progressions", "Similar Triangles"],
-    science: ["Matter in Our Surroundings", "Is Matter Around Us Pure", "Atoms and Molecules", "Structure of the Atom", "The Fundamental Unit of Life", "Tissues", "Motion", "Force and Laws of Motion", "Gravitation", "Work and Energy", "Sound", "Improvement in Food Resources", "Natural Resources", "Chemical Reactions", "Acids Bases and Salts", "Life Processes"],
+    math: classNum === 6 
+      ? ["Knowing Our Numbers", "Whole Numbers", "Playing with Numbers", "Basic Geometrical Ideas", "Understanding Elementary Shapes", "Integers", "Fractions", "Decimals", "Data Handling", "Mensuration", "Algebra", "Ratio and Proportion", "Symmetry", "Practical Geometry"]
+      : classNum === 7
+      ? ["Integers", "Fractions and Decimals", "Data Handling", "Simple Equations", "Lines and Angles", "The Triangle and its Properties", "Congruence of Triangles", "Comparing Quantities", "Rational Numbers", "Practical Geometry", "Perimeter and Area", "Algebraic Expressions", "Exponents and Powers", "Symmetry", "Visualising Solid Shapes"]
+      : ["Number Systems", "Polynomials", "Coordinate Geometry", "Linear Equations", "Triangles", "Quadrilaterals", "Areas", "Circles", "Surface Areas & Volumes", "Statistics", "Probability", "Real Numbers", "Pair of Linear Equations", "Arithmetic Progressions", "Similar Triangles"],
+    science: classNum === 6
+      ? ["Components of Food", "Sorting Materials into Groups", "Separation of Substances", "Getting to Know Plants", "Body Movements", "The Living Organisms and Their Surroundings", "Motion and Measurement of Distances", "Light, Shadows and Reflections", "Electricity and Circuits", "Fun with Magnets", "Air Around Us"]
+      : classNum === 7
+      ? ["Nutrition in Plants", "Nutrition in Animals", "Heat", "Acids, Bases and Salts", "Physical and Chemical Changes", "Respiration in Organisms", "Transportation in Animals and Plants", "Reproduction in Plants", "Motion and Time", "Electric Current and its Effects", "Light", "Forests: Our Lifeline", "Wastewater Story"]
+      : ["Matter in Our Surroundings", "Is Matter Around Us Pure", "Atoms and Molecules", "Structure of the Atom", "The Fundamental Unit of Life", "Tissues", "Motion", "Force and Laws of Motion", "Gravitation", "Work and Energy", "Sound", "Improvement in Food Resources", "Natural Resources", "Chemical Reactions", "Acids Bases and Salts", "Life Processes"],
     physics: ["Physical World", "Units and Measurements", "Motion in a Straight Line", "Motion in a Plane", "Laws of Motion", "Work Energy and Power", "System of Particles", "Gravitation", "Mechanical Properties of Solids", "Mechanical Properties of Fluids", "Thermal Properties", "Thermodynamics", "Kinetic Theory", "Oscillations", "Waves"],
     chemistry: ["Some Basic Concepts", "Structure of Atom", "Classification of Elements", "Chemical Bonding", "Thermodynamics", "Equilibrium", "Redox Reactions", "Organic Chemistry Basics", "Hydrocarbons", "Environmental Chemistry", "States of Matter", "Hydrogen", "s-Block Elements", "p-Block Elements"],
     history: ["From the Beginning of Time", "Writing and City Life", "An Empire Across Three Continents", "The Central Islamic Lands", "Nomadic Empires", "Three Orders", "Changing Cultural Traditions", "Confrontation of Cultures", "The Industrial Revolution", "Displacing Indigenous Peoples", "Paths to Modernization", "The French Revolution"],
   };
   
-  const names = chapterNames[subjectId] || Array.from({ length: 10 }, (_, i) => `Chapter ${i + 1}`);
+  const names = chapterNames[subjectId] || Array.from({ length: 10 }, (_, i) => `Class ${classNum} - ${subjectId.toUpperCase()} Chapter ${i + 1}`);
   return names.map((name, i) => ({
     id: `${subjectId}-ch-${i + 1}`,
     name,
@@ -70,9 +86,9 @@ export function getChapters(subjectId: string): Chapter[] {
 }
 
 export const pricingPlans = [
-  { id: "class6-10", name: "Class 6-10 Access", price: 499, features: ["All 5 subjects", "AI tutoring 24/7", "Practice questions", "Progress tracking", "Chapter-wise tests"] },
-  { id: "class11", name: "Class 11 Access", price: 599, features: ["All streams (Science/Arts)", "AI tutoring 24/7", "Chapter-wise tests", "Concept explanations", "Doubt solving"] },
-  { id: "class12", name: "Class 12 Access", price: 699, popular: true, features: ["Board exam prep", "AI tutor + mock tests", "Previous year papers", "Revision notes", "Priority support"] },
+  { id: "class6-8", name: "Class 6-8", price: 299, features: ["Complete NCERT database", "AI MasterClass access", "24/7 Doubt solving", "Practice questions", "Trial included"] },
+  { id: "class9-10", name: "Class 9-10", price: 399, features: ["Board Prep content", "AI MasterClass access", "24/7 Doubt solving", "Detailed explanations", "Trial included"] },
+  { id: "class11-12", name: "Class 11-12", price: "499 - 699", popular: true, features: ["Competitive exam focus", "AI MasterClass access", "Higher secondary NCERT", "In-depth analytics", "Trial included"] },
 ];
 
 export const mockStudent = {

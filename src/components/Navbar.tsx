@@ -9,7 +9,6 @@ export default function Navbar() {
 
   const links = [
     { to: "/", label: "Home" },
-    { to: "/subjects", label: "Subjects" },
     { to: "/#pricing", label: "Pricing" },
     { to: "/dashboard", label: "Dashboard" },
   ];
