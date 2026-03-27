@@ -1,0 +1,374 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+    background: #f5f5f5;
+    color: #1a1a1a;
+    line-height: 1.6;
+}
+
+.container {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 2rem 1.5rem;
+}
+
+header {
+    margin-bottom: 2rem;
+    text-align: center;
+}
+
+h1 {
+    font-size: 2.2rem;
+    font-weight: 600;
+    color: #1a1a1a;
+    margin-bottom: 0.5rem;
+}
+
+.subtitle {
+    color: #666;
+    font-size: 0.95rem;
+    font-style: italic;
+}
+
+.topic-section {
+    background: white;
+    padding: 1.5rem;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    margin-bottom: 2rem;
+}
+
+.input-group {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+}
+
+input[type="text"] {
+    flex: 1;
+    padding: 0.85rem;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    font-size: 1rem;
+    transition: all 0.2s;
+}
+
+input[type="text"]:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 2px rgba(37,99,235,0.1);
+}
+
+button {
+    padding: 0.85rem 1.8rem;
+    background: #2563eb;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    font-size: 1rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+button:hover {
+    background: #1d4ed8;
+}
+
+.chapters-list {
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid #eee;
+}
+
+.chapter-item {
+    display: inline-block;
+    margin: 0.25rem;
+    padding: 0.4rem 1rem;
+    background: #f0f0f0;
+    border-radius: 20px;
+    font-size: 0.9rem;
+    color: #333;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.chapter-item:hover {
+    background: #2563eb;
+    color: white;
+}
+
+.content-section {
+    background: white;
+    padding: 2.5rem;
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+
+#chapterTitle {
+    font-size: 2rem;
+    font-weight: 600;
+    color: #1a1a1a;
+    margin-bottom: 1.5rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 3px solid #2563eb;
+}
+
+.chapter-content {
+    font-size: 1.15rem;
+    line-height: 1.8;
+    color: #2a2a2a;
+}
+
+.chapter-content p {
+    margin-bottom: 1.3rem;
+}
+
+.divider {
+    margin: 2.5rem 0;
+    border: none;
+    border-top: 1px solid #eaeaea;
+}
+
+/* Videos Section */
+.videos-section {
+    margin: 2rem 0;
+}
+
+.videos-section h3 {
+    font-size: 1.5rem;
+    margin-bottom: 0.5rem;
+    color: #1a1a1a;
+}
+
+.videos-section h3 i {
+    color: #ff0000;
+    margin-right: 0.5rem;
+}
+
+.videos-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 1.2rem;
+    margin-top: 1.2rem;
+}
+
+.video-card {
+    background: #f8f9fa;
+    border-radius: 8px;
+    overflow: hidden;
+    transition: transform 0.2s, box-shadow 0.2s;
+    border: 1px solid #eee;
+}
+
+.video-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+}
+
+.video-thumbnail {
+    width: 100%;
+    height: 140px;
+    object-fit: cover;
+    background: #ddd;
+}
+
+.video-info {
+    padding: 0.8rem;
+}
+
+.video-title {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: #1a1a1a;
+    margin-bottom: 0.3rem;
+    line-height: 1.4;
+}
+
+.video-channel {
+    font-size: 0.8rem;
+    color: #666;
+    margin-bottom: 0.5rem;
+}
+
+.video-link {
+    display: inline-block;
+    padding: 0.3rem 0.8rem;
+    background: #2563eb;
+    color: white;
+    text-decoration: none;
+    border-radius: 4px;
+    font-size: 0.85rem;
+    transition: background 0.2s;
+}
+
+.video-link:hover {
+    background: #1d4ed8;
+}
+
+.video-link i {
+    margin-right: 0.3rem;
+}
+
+/* Puru Sir Section */
+.puru-section {
+    background: #f8f9fa;
+    border-radius: 12px;
+    padding: 2rem;
+    margin-top: 1rem;
+}
+
+.puru-header {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    margin-bottom: 0.5rem;
+}
+
+.puru-header i {
+    font-size: 2rem;
+    color: #2563eb;
+}
+
+.puru-header h3 {
+    font-size: 1.6rem;
+    color: #1a1a1a;
+    margin: 0;
+}
+
+.doubt-container {
+    margin-top: 1.5rem;
+}
+
+.ask-button {
+    background: #059669;
+}
+
+.ask-button:hover {
+    background: #047857;
+}
+
+.answer-container {
+    margin-top: 1.5rem;
+    animation: slideIn 0.3s ease;
+}
+
+@keyframes slideIn {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.puru-response {
+    display: flex;
+    gap: 1rem;
+    background: white;
+    padding: 1.2rem;
+    border-radius: 8px;
+    border-left: 4px solid #2563eb;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+}
+
+.puru-icon {
+    font-size: 1.5rem;
+    color: #2563eb;
+}
+
+.puru-message {
+    flex: 1;
+}
+
+.puru-message strong {
+    display: block;
+    margin-bottom: 0.5rem;
+    color: #2563eb;
+    font-size: 1.1rem;
+}
+
+#answerText {
+    font-size: 1rem;
+    line-height: 1.6;
+    color: #2a2a2a;
+}
+
+.note {
+    color: #666;
+    font-size: 0.9rem;
+    margin-bottom: 1.2rem;
+}
+
+.loading {
+    text-align: center;
+    padding: 2rem;
+    color: #666;
+    font-style: italic;
+}
+
+.error {
+    color: #dc2626;
+    padding: 1rem;
+    background: #fee2e2;
+    border-radius: 6px;
+    margin: 1rem 0;
+}
+
+.no-videos {
+    text-align: center;
+    padding: 2rem;
+    color: #666;
+    background: #f8f9fa;
+    border-radius: 8px;
+    font-style: italic;
+}
+
+@media (max-width: 640px) {
+    .container {
+        padding: 1rem;
+    }
+    
+    h1 {
+        font-size: 1.8rem;
+    }
+    
+    .input-group {
+        flex-direction: column;
+    }
+    
+    button {
+        width: 100%;
+    }
+    
+    .content-section {
+        padding: 1.5rem;
+    }
+    
+    #chapterTitle {
+        font-size: 1.6rem;
+    }
+    
+    .chapter-content {
+        font-size: 1rem;
+    }
+    
+    .puru-section {
+        padding: 1.2rem;
+    }
+    
+    .puru-header h3 {
+        font-size: 1.3rem;
+    }
+    
+    .videos-container {
+        grid-template-columns: 1fr;
+    }
+}

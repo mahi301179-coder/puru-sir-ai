@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
-  "scripts": {
+"scripts": {
     "dev": "vite",
     "build": "vite build",
     "build:dev": "vite build --mode development",
@@ -11,7 +11,9 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "build-ncert-vectors": "node scripts/buildVectorDatabase.js"
+    "build-ncert-vectors": "node scripts/buildVectorDatabase.js",
+    "scan-pdfs": "node scripts/scan-pdfs.js",
+    "build-index": "node scripts/scan-pdfs.js"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.10.0",
@@ -52,9 +54,11 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
+    "cors": "^2.8.5",
     "date-fns": "^3.6.0",
     "dotenv": "^17.3.1",
     "embla-carousel-react": "^8.6.0",
+    "express": "^4.18.2",
     "faiss-node": "^0.5.1",
     "framer-motion": "^12.35.0",
     "groq-sdk": "^1.1.1",
@@ -96,6 +100,7 @@
     "globals": "^15.15.0",
     "jsdom": "^20.0.3",
     "lovable-tagger": "^1.1.13",
+    "nodemon": "^3.0.1",
     "postcss": "^8.5.6",
     "tailwindcss": "^3.4.17",
     "typescript": "^5.8.3",

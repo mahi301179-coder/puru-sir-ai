@@ -3,10 +3,13 @@ import { useLocation, useNavigate } from "react-router-dom";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import PuruAvatar from "@/components/PuruAvatar";
+import EnhancedLessonFlow from "@/components/EnhancedLessonFlow";
+import { VideoSection } from "@/components/VideoPlayer";
 import { Button } from "@/components/ui/button";
 import { checkAccess } from "@/utils/accessControl";
-import { teachChapter } from "@/services/aiTeachingEngine";
+import { teachChapter, cleanChapterName } from "@/services/aiTeachingEngine";
 import DoubtBox from "@/components/DoubtBox";
+import { searchYouTube } from "../../lib/youtube";
 import { 
   Loader2, ArrowLeft, BookOpen, Layers, Lightbulb, ListChecks, 
   HelpCircle, FileText, CheckCircle2, Star, Info, Play, 
@@ -35,12 +38,92 @@ const THEMES: Record<string, SubjectTheme> = {
   default: { primary: "text-primary", bg: "bg-primary/5", border: "border-primary/20", accent: "bg-primary", icon: BookOpen }
 };
 
+type MediaImage = { url: string; alt?: string };
+
+function tokenize(text: string) {
+  return String(text || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, " ")
+    .split(/\s+/)
+    .map((t) => t.trim())
+    .filter(Boolean)
+    .filter((t) => t.length > 2)
+    .filter((t) => !["the", "and", "for", "with", "from", "this", "that", "into", "your", "you", "are", "was", "were", "have", "has", "had", "about", "lesson", "study", "educational", "ncert", "class", "chapter", "topic", "diagram", "image", "photo", "picture"].includes(t));
+}
+
+function relevanceScore(img: MediaImage | null | undefined, context: string) {
+  if (!img?.url) return 0;
+  const hay = `${img.alt || ""} ${img.url}`.toLowerCase();
+  const keywords = tokenize(context);
+  if (keywords.length === 0) return 0;
+  let score = 0;
+  for (const k of keywords) {
+    if (hay.includes(k)) score += 1;
+  }
+  return score;
+}
+
+function isSupportiveImage(img: MediaImage | null | undefined, context: string) {
+  if (!img?.url) return false;
+  const alt = String(img.alt || "").trim().toLowerCase();
+  
+  // Strict filtering for educational relevance
+  if (!alt || alt === "image" || alt === "photo" || alt === "picture") return false;
+  
+  // Must contain educational keywords
+  const educationalKeywords = [
+    'diagram', 'illustration', 'chart', 'graph', 'figure', 'schematic', 
+    'labeled', 'anatomy', 'structure', 'process', 'cycle', 'system',
+    'cell', 'atom', 'molecule', 'organism', 'ecosystem', 'map'
+  ];
+  
+  const hasEducationalKeyword = educationalKeywords.some(keyword => alt.includes(keyword));
+  if (!hasEducationalKeyword) return false;
+  
+  return relevanceScore(img, context) >= 1;
+}
+
+const markdownComponents = {
+  img: ({ src, alt }: any) => {
+    const safeAlt = String(alt || "").trim();
+    if (!src) return null;
+    
+    // Hide decorative/empty-alt images; lesson images should teach.
+    if (!safeAlt || safeAlt === "image" || safeAlt === "photo" || safeAlt === "picture") return null;
+    
+    // Check if image is relevant to educational content
+    const isEducational = safeAlt.toLowerCase().includes('diagram') || 
+                          safeAlt.toLowerCase().includes('illustration') ||
+                          safeAlt.toLowerCase().includes('chart') ||
+                          safeAlt.toLowerCase().includes('graph') ||
+                          safeAlt.toLowerCase().includes('figure');
+    
+    if (!isEducational) return null;
+    
+    return (
+      <figure className="my-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-md max-w-2xl mx-auto reading-section">
+        <img
+          src={src}
+          alt={safeAlt}
+          loading="lazy"
+          className="w-full h-auto max-h-[400px] object-contain rounded-xl"
+          style={{ maxHeight: '400px' }}
+        />
+        <figcaption className="mt-3 text-center text-sm font-medium text-slate-600 bg-slate-50 p-2 rounded-lg">
+          📊 {safeAlt}
+        </figcaption>
+      </figure>
+    );
+  },
+};
+
 export default function LessonPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [lesson, setLesson] = useState<any>(null);
   const [lang, setLang] = useState<string>(String(location.state?.language || "English"));
+  const [useEnhancedFlow, setUseEnhancedFlow] = useState(true); // Default to enhanced teacher flow
 
   useEffect(() => {
     if (!checkAccess()) return;
@@ -79,7 +162,7 @@ export default function LessonPage() {
               Promise.all(sectionImagesPromises),
               fetchPexelsImages(`${chapter} ${subject} educational study`),
               fetchWikimediaImages(`${subject} ${chapter} diagram`),
-              fetchYouTubeVideos(`NCERT ${chapter} class ${cls} ${subject} explanation`)
+              searchYouTube(chapter, "", cls, subject)
             ]);
             const conceptImagesAll = await Promise.all((normalized.sections || []).map((s: any) =>
               fetchConceptImages(subject, chapter, s.topic || "")
@@ -146,10 +229,17 @@ export default function LessonPage() {
   }
 
   const { class: clsNum, subject: subId, chapter: chName } = location.state;
+  const cleanName = cleanChapterName(chName || "");
   const theme = THEMES[subId?.toLowerCase()] || THEMES.default;
   const ThemeIcon = theme.icon;
 
   const isDevanagari = ["Hindi", "Marathi", "Sanskrit"].includes(lang);
+  const sectionTopics = ((lesson.sections || lesson.explanations) || []).map((s: any) => s.topic || s.title).filter(Boolean).join(" ");
+  const globalImageContext = `${lesson.chapter_title || cleanName} ${subId} ${sectionTopics}`;
+  const supportiveGalleryImages = (lesson.images || [])
+    .filter((img: MediaImage) => isSupportiveImage(img, globalImageContext))
+    .sort((a: MediaImage, b: MediaImage) => relevanceScore(b, globalImageContext) - relevanceScore(a, globalImageContext))
+    .slice(0, 4);
 
   return (
     <div className={`min-h-screen bg-slate-50 text-slate-900 ${isDevanagari ? "font-devanagari" : "font-inter"}`}>
@@ -162,6 +252,7 @@ export default function LessonPage() {
         <Button variant="ghost" className="mb-6 hover:bg-slate-200 transition-colors" onClick={() => navigate("/dashboard")}>
           <ArrowLeft className="mr-2 h-4 w-4" /> Back to Dashboard
         </Button>
+
 
         {/* Header Section */}
         <div className={`mb-12 flex items-start gap-6 ${theme.bg} p-10 rounded-3xl border ${theme.border} shadow-sm relative overflow-hidden group`}>
@@ -187,7 +278,7 @@ export default function LessonPage() {
                   <option>Sanskrit</option>
                 </select>
             </div>
-            <h1 className="font-montserrat text-5xl font-black mt-1 leading-tight text-slate-900">{lesson.chapter_title || chName}</h1>
+            <h1 className="font-montserrat text-5xl font-black mt-1 leading-tight text-slate-900">{lesson.chapter_title || cleanName}</h1>
             <div className="flex items-center gap-4 mt-6">
                 <div className="flex items-center gap-2 bg-white/80 px-4 py-2 rounded-full border border-slate-200 shadow-sm">
                     <ThemeIcon className={`h-4 w-4 ${theme.primary}`} />
@@ -201,6 +292,17 @@ export default function LessonPage() {
           </div>
         </div>
 
+        {/* AI GENERATED RESPONSE (Phase 7: Removing duplicate styles) */}
+          <EnhancedLessonFlow 
+            lesson={lesson} 
+            className={clsNum} 
+            subject={subId} 
+            chapter={cleanName} 
+          />
+        
+        {/* Phase 6: Ensure clean UI. The following duplicate sections are removed to favor AI generated response. */}
+        {false && (
+          <>
         {/* Story Hook Section */}
         {lesson.chapter_hook && (
             <section className="mb-16 relative">
@@ -216,7 +318,7 @@ export default function LessonPage() {
                         <h2 className="text-2xl font-montserrat font-black text-amber-900 uppercase tracking-tight">Puru's Chapter Story</h2>
                     </div>
                     <div className="prose prose-amber max-w-none text-amber-950 font-medium text-xl leading-loose italic">
-                        <ReactMarkdown>{lesson.chapter_hook}</ReactMarkdown>
+                        <ReactMarkdown components={markdownComponents as any}>{lesson.chapter_hook}</ReactMarkdown>
                     </div>
                  </div>
             </section>
@@ -231,7 +333,7 @@ export default function LessonPage() {
                 <h2 className="text-4xl md:text-5xl font-montserrat font-black text-slate-800 tracking-tight text-gradient">Why this Chapter matters</h2>
             </div>
             <div className="prose prose-slate prose-lg md:prose-xl max-w-none bg-white p-8 md:p-12 rounded-[2.5rem] shadow-xl shadow-slate-200/50 border border-slate-100 leading-relaxed font-open-sans">
-                <ReactMarkdown>{lesson.chapter_intro}</ReactMarkdown>
+                <ReactMarkdown components={markdownComponents as any}>{lesson.chapter_intro}</ReactMarkdown>
             </div>
         </section>
 
@@ -274,7 +376,7 @@ export default function LessonPage() {
                             </h3>
                             
                             <div className="prose prose-slate prose-lg md:prose-xl max-w-none mb-10 leading-loose text-slate-700 font-open-sans">
-                                <ReactMarkdown>{section.content}</ReactMarkdown>
+                                <ReactMarkdown components={markdownComponents as any}>{section.content}</ReactMarkdown>
                             </div>
 
                             {/* Step by Step Process */}
@@ -295,18 +397,21 @@ export default function LessonPage() {
                             )}
 
                             {/* Section Image */}
-                            {section.image && (
-                                <div className="mb-10 rounded-[2.5rem] overflow-hidden border-[12px] border-slate-50 shadow-inner group">
-                                    <img 
-                                        src={section.image.url} 
-                                        alt={section.image.alt || section.topic} 
-                                        className="w-full h-auto max-h-[600px] object-cover hover:scale-105 transition-transform duration-1000" 
-                                    />
-                                    <div className="p-5 bg-slate-50 text-sm font-bold text-slate-500 flex items-center justify-center gap-2">
-                                        <Info className="h-4 w-4" />
-                                        <span>Interactive visual for {section.topic}</span>
-                                    </div>
-                                </div>
+                            {isSupportiveImage(section.image, `${lesson.chapter_title || chName} ${subId} ${section.topic || section.title}`) && (
+                              <figure className="mb-10 rounded-[2.5rem] overflow-hidden border border-slate-200 bg-white shadow-xl">
+                                <img
+                                  src={section.image.url}
+                                  alt={String(section.image.alt || `${section.topic || section.title} diagram`).trim()}
+                                  loading="lazy"
+                                  className="w-full max-w-full h-auto max-h-[300px] object-contain bg-white"
+                                />
+                                <figcaption className="p-4 bg-slate-50 text-xs font-semibold text-slate-600 flex items-center justify-center gap-2 text-center">
+                                  <Info className="h-4 w-4" />
+                                  <span>
+                                    {String(section.image.alt || `Diagram related to ${section.topic || section.title}`).trim()}
+                                  </span>
+                                </figcaption>
+                              </figure>
                             )}
 
                             {/* Micro Quiz */}
@@ -441,35 +546,41 @@ export default function LessonPage() {
                 <h3 className="text-3xl font-montserrat font-black mb-8 flex items-center gap-3 text-orange-400">
                     <Star className="h-8 w-8" /> Visual Library
                 </h3>
-                <div className="grid grid-cols-2 gap-4">
-                    {lesson.images?.map((img: any, idx: number) => (
-                        <div key={idx} className="rounded-2xl overflow-hidden border border-white/10 group h-40 relative">
-                            <img src={img.url} alt={img.alt} className="w-full h-full object-cover transition-transform group-hover:scale-110" />
-                            <div className="absolute inset-x-0 bottom-0 p-3 bg-black/60 backdrop-blur-sm text-[10px] font-bold text-center line-clamp-1">{img.alt}</div>
-                        </div>
+                {supportiveGalleryImages.length > 0 ? (
+                  <div className="grid grid-cols-2 gap-4">
+                    {supportiveGalleryImages.map((img: MediaImage, idx: number) => (
+                      <figure key={idx} className="rounded-2xl overflow-hidden border border-white/10 bg-white/5">
+                        <img
+                          src={img.url}
+                          alt={String(img.alt || "Relevant diagram").trim()}
+                          loading="lazy"
+                          className="w-full h-28 object-contain bg-white"
+                        />
+                        <figcaption className="px-3 py-2 bg-black/50 text-[10px] font-semibold text-center line-clamp-2">
+                          {String(img.alt || "").trim()}
+                        </figcaption>
+                      </figure>
                     ))}
-                </div>
+                  </div>
+                ) : (
+                  <p className="text-sm text-white/70">
+                    No supportive visuals found for this chapter.
+                  </p>
+                )}
             </section>
 
             <section>
                 <h3 className="text-3xl font-montserrat font-black mb-8 flex items-center gap-3 text-red-500">
                     <Play className="h-8 w-8" /> Watch & Learn
                 </h3>
-                <div className="space-y-4">
-                    {lesson.videos?.map((vid: any, idx: number) => (
-                        <div key={idx} className="aspect-video bg-indigo-950 rounded-[2rem] overflow-hidden shadow-2xl border border-white/10 relative group">
-                            <iframe
-                                width="100%"
-                                height="100%"
-                                src={`https://www.youtube.com/embed/${vid.id}`}
-                                title={vid.title}
-                                frameBorder="0"
-                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                                allowFullScreen
-                            ></iframe>
-                        </div>
-                    ))}
-                </div>
+                {lesson.videos && lesson.videos.length > 0 && (
+                  <section className="mb-12">
+                    <VideoSection 
+                      videos={lesson.videos}
+                      className="shadow-lg"
+                    />
+                  </section>
+                )}
             </section>
         </div>
 
@@ -478,7 +589,7 @@ export default function LessonPage() {
             <div className={`absolute top-0 left-0 w-full h-4 ${theme.accent}`} />
             <h2 className="text-4xl font-montserrat font-black mb-8 text-slate-900 tracking-tight">Interactive Chapter Summary</h2>
             <div className="prose prose-slate max-w-none leading-loose text-slate-700 font-open-sans text-xl italic mb-12">
-                <ReactMarkdown>{lesson.summary}</ReactMarkdown>
+                <ReactMarkdown components={markdownComponents as any}>{lesson.summary}</ReactMarkdown>
             </div>
             
             {/* Quick Recap Cards */}
@@ -497,8 +608,10 @@ export default function LessonPage() {
         {/* Final Doubt Box */}
         <div className="mb-24">
             <h3 className="text-2xl font-montserrat font-black mb-6 text-center text-slate-400 tracking-widest uppercase">End of Lecture • Questions?</h3>
-            <DoubtBox className={clsNum} subject={subId} chapter={chName} />
+            <DoubtBox className={clsNum} subject={subId} chapter={cleanName} />
         </div>
+        </>
+        )}
 
       </div>
       <Footer />

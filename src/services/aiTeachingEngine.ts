@@ -3,10 +3,14 @@ import { Groq } from 'groq-sdk';
 import { Mistral } from '@mistralai/mistralai';
 import { searchKnowledge } from './vectorSearch';
 import { fetchPexelsImages, fetchYouTubeVideos, fetchWikimediaImages, fetchConceptImages } from './mediaSearch';
-import { cleanText } from './textClean';
+import { cleanText, cleanLessonContent } from './textClean';
 import { makeAsciiDiagram } from './visualFallback';
+import HumanTeacherPersonalityEngine from './humanTeacherPersonalityEngine';
 
 const lessonCache = new Map<string, any>();
+
+// Initialize Human Teacher Personality Engine
+const teacherEngine = HumanTeacherPersonalityEngine.getInstance();
 
 // Fallback clients
 const DEEPSEEK_KEY = import.meta.env.VITE_DEEPSEEK_API_KEY || "YOUR_DEEPSEEK_KEY";
@@ -87,73 +91,74 @@ async function callAIText(prompt: string, modelType: 'deepseek' | 'groq' | 'mist
  * Retrieves relevant text chunks from the local NCERT vector database
  */
 async function getChapterContext(className: string, subject: string, chapter: string) {
-    const query = `${subject} ${chapter} core concepts, NCERT syllabus sections`;
-    const results = await searchKnowledge(query, className, subject);
-    const chapterResults = results.filter(r => r.chapter.toLowerCase().includes(chapter.toLowerCase()));
-    const finalResults = chapterResults.length > 8 ? chapterResults : results;
-    const combined = finalResults.slice(0, 20).map(r => r.text).join("\n\n---\n\n");
-    return cleanText(combined);
+  const query = `${subject} ${chapter} core concepts, NCERT syllabus sections`;
+  // The vectorSearch function already supports metadata filtering, so we pass class, subject, and chapter
+  const results = await searchKnowledge(query, className, subject);
+  
+  // Explicitly filter to ensure we ONLY get chunks from the exact chapter
+  const strictChapterResults = results.filter(r => 
+    r.chapter && r.chapter.toLowerCase().includes(chapter.toLowerCase())
+  );
+  
+  // If we have strict matches, use them. Otherwise, fall back to general subject results
+  const finalResults = strictChapterResults.length > 0 ? strictChapterResults : results;
+  
+  const combined = finalResults.slice(0, 10).map(r => r.text).join("\n\n---\n\n");
+  return cleanText(combined);
+}
+
+export function cleanChapterName(rawName: string): string {
+    return rawName.replace(/^(chapter\s*\_?\-?\d+|\d+\_?\-?)\s*\_?/i, '').replace(/_/g, ' ').trim();
 }
 
 /**
- * Main function to teach a chapter
+ * Main function to teach a chapter (CHAPTER_MODE)
  */
 export async function teachChapter(className: string, subject: string, chapter: string, language: string = "English") {
+    const cleanName = cleanChapterName(chapter);
     const cacheKey = `lesson_${className}_${subject}_${chapter}_${language}`;
-    
-    // 1. Check persistent/memory cache
     if (lessonCache.has(cacheKey)) return lessonCache.get(cacheKey);
 
-    try {
-        // Try to fetch from local disk cache via API
-        const diskResp = await fetch(`/api/lesson-cache?key=${cacheKey}`);
-        if (diskResp.ok) {
-            const cachedData = await diskResp.json();
-            lessonCache.set(cacheKey, cachedData);
-            return cachedData;
-        }
-    } catch (e) {}
-
-    // console.log(`Generating AI Lesson for ${className} ${subject}: ${chapter}...`);
-
-    // 2. Retrieve local knowledge context
     const context = await getChapterContext(className, subject, chapter);
 
-    // 3. Build AI prompt with strict structure
     const prompt = `
-Puru Sir Visual Learning Engine
-Role: NCERT classroom teacher with 20+ years experience. Teach strictly within NCERT syllabus.
-Class: ${className} • Subject: ${subject} • Chapter: ${chapter} • Language: ${language}
-Reference:
+You are Puru Sir, a highly experienced Indian teacher who teaches NCERT students clearly and calmly.
+
+STRICT RULES:
+- Always follow structured teaching
+- Never output raw or unformatted text
+- Remove OCR errors and broken words
+- Use simple, human-like explanations
+- Do NOT behave like ChatGPT
+- Do NOT use emojis
+- Do NOT generate bullet spam
+- Do NOT generate PPT-style output
+
+TEACHING FLOW (CHAPTER MODE):
+- Generate full chapter covering Introduction, Key Concepts, Definitions, Examples, and Summary.
+- Output clean paragraphs, proper spacing.
+- Calm, teacher-like tone.
+- NO large fonts or decorative formatting.
+
+Class: ${className}
+Subject: ${subject}
+Chapter: ${cleanName}
+Target Language: ${language}
+
+CONTEXT TO TEACH FROM (Clean text only, do NOT use garbage text):
 ${context}
-Output JSON:
+
+RESPOND IN THIS EXACT JSON FORMAT:
 {
-  "chapter_title": "${chapter}",
-  "chapter_hook": "Engaging intro explaining why the chapter matters.",
-  "chapter_intro": "Clear overview of what we will learn.",
-  "sections": [
-    {
-      "topic": "Concept Title",
-      "content": "Detailed markdown explanation. Prefer visual-friendly flowcharts or tables when relevant.",
-      "key_terms": [{ "term": "Term", "definition": "Definition" }],
-      "example": "Real-life example.",
-      "visual_search_query": "Diagram search term",
-      "micro_quiz": { "question": "Concept check", "answer": "Answer" },
-      "step_by_step": ["Step 1", "Step 2"]
-    }
-  ],
-  "important_points": ["Point 1", "Point 2"],
-  "formulas": ["Formula 1"],
-  "exam_prep": ["Board-pattern question 1", "Board-pattern question 2"],
-  "practice_questions_structured": {
-    "conceptual": "Question",
-    "application": "Question",
-    "board": "Question"
-  }
+  "title": "Chapter Title",
+  "introduction": "Brief introduction in a calm teacher voice",
+  "key_concepts": "Detailed, structured explanation in paragraph format. No bullet spam.",
+  "definitions": "Important terms explained simply",
+  "examples": "Relatable real-life examples",
+  "summary": "Short and concise summary of the chapter"
 }
 `;
 
-    // 4. Generate lesson data from AI
     let lessonData: any = null;
     try {
         lessonData = await callAI(prompt, 'deepseek');
@@ -161,67 +166,62 @@ Output JSON:
         lessonData = await callAI(prompt, 'groq');
     }
 
-    // 5. Enrich with Media (Parallel & Section-specific)
-    const sections = lessonData.sections || [];
+    const videos = await fetchYouTubeVideos(`Class ${className} ${subject} ${cleanName} explanation`);
     
-    // Fetch images for each section in parallel for speed
-    const sectionImagesPromises = sections.map((s: any) => 
-        fetchPexelsImages(s.visual_search_query || s.topic)
-    );
-
-    const [sectionImages, generalImages, wikiImages, videos] = await Promise.all([
-        Promise.all(sectionImagesPromises),
-        fetchPexelsImages(`${chapter} ${subject} educational study`),
-        fetchWikimediaImages(`${subject} ${chapter} diagram`),
-        fetchYouTubeVideos(`NCERT ${chapter} class ${className} ${subject} explanation animation in ${language}`)
-    ]);
-
-    // Attach images directly to sections for relevance
-    const enrichedSections = await Promise.all(sections.map(async (s: any, idx: number) => {
-        const conceptImgs = await fetchConceptImages(subject, chapter, s.topic || s.title || "");
-        const fallback = sectionImages[idx]?.[0] || null;
-        const image = conceptImgs?.[0] || fallback;
-        let content = cleanText(s.content || "");
-        if (!image && (subject.toLowerCase().includes("science") || subject.toLowerCase().includes("geography"))) {
-            const ascii = makeAsciiDiagram(subject, s.topic || s.title || "");
-            if (ascii) content = `${content}\n\nDiagram:\n\`\`\`text\n${ascii}\n\`\`\``;
-        }
-        return { ...s, content, image };
-    }));
-
     const finalLesson = {
         metadata: { class: className, subject, chapter, language },
-        ...lessonData,
-        sections: enrichedSections,
-        images: [...wikiImages, ...generalImages].slice(0, 6),
+        chapter_title: lessonData.title || cleanName,
+        introduction: lessonData.introduction || "",
+        key_concepts: lessonData.key_concepts || "",
+        definitions: lessonData.definitions || "",
+        examples: lessonData.examples || "",
+        summary: lessonData.summary || "",
         videos: videos.slice(0, 3)
     };
-    if (!finalLesson.practice_questions && finalLesson.practice_questions_structured) {
-        finalLesson.practice_questions = {
-            conceptual: finalLesson.practice_questions_structured.conceptual,
-            application: finalLesson.practice_questions_structured.application,
-            board: finalLesson.practice_questions_structured.board
-        };
-    }
 
-    // 6. Save to cache (memory and disk)
     lessonCache.set(cacheKey, finalLesson);
-    try {
-        await fetch('/api/lesson-cache', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ key: cacheKey, data: finalLesson })
-        });
-    } catch (e) {}
-
     return finalLesson;
 }
 
 /**
- * Handles real-time student questions
+ * Explanation Mode Engine (EXPLANATION_MODE)
  */
-export async function chatWithPuru(question: string, className: string, subject: string, chapter?: string) {
-    // 1. Get context if possible
+export async function explainMore(className: string, subject: string, chapter: string, contextSnippet: string, language: string = "English") {
+    const prompt = `
+You are Puru Sir, a highly experienced Indian teacher who teaches NCERT students clearly and calmly.
+
+STRICT RULES:
+- Deep explanation of difficult topics
+- Step-by-step breakdown
+- Real-life examples
+- Remove OCR errors and broken words
+- Do NOT behave like ChatGPT
+- Do NOT use emojis
+- Do NOT generate bullet spam
+- Calm, teacher-like tone, clean paragraphs.
+
+Class: ${className}
+Subject: ${subject}
+Chapter: ${chapter}
+Target Language: ${language}
+
+CONTEXT TO EXPLAIN:
+${contextSnippet}
+
+Explain this concept deeply, breaking it down step by step with a real-life example. Keep it in clean paragraphs without excessive bullets or emojis.
+`;
+
+    try {
+        return await callAIText(prompt, 'deepseek');
+    } catch {
+        return await callAIText(prompt, 'groq');
+    }
+}
+
+/**
+ * Handles real-time student questions (DOUBT_MODE)
+ */
+export async function chatWithPuru(question: string, className: string, subject: string, chapter?: string, language: string = "English") {
     let context = "";
     if (chapter) {
         context = await getChapterContext(className, subject, chapter);
@@ -231,21 +231,30 @@ export async function chatWithPuru(question: string, className: string, subject:
     }
 
     const prompt = `
-    You are Puru Sir, a friendly AI teacher for Indian students. 
-    A student in Class ${className} is asking about ${subject}${chapter ? ` (${chapter})` : ''}.
-    
-    CONTEXT KNOWLEDGE:
-    ${context}
-    
-    STUDENT QUESTION:
-    ${question}
-    
-    YOUR GOAL:
-    - Answer the question clearly in simple language.
-    - Use NCERT-aligned information.
-    - Be encouraging and helpful.
-    - If context is missing, use your general knowledge but focus on school curriculum.
-    `;
+You are Puru Sir, a highly experienced Indian teacher. A student has a doubt.
+
+STRICT RULES:
+- Direct, short, clear answer
+- Based ONLY on chapter context
+- No repetition of full chapter
+- Do NOT behave like ChatGPT
+- Do NOT use emojis
+- Do NOT generate bullet spam
+- Calm, teacher-like tone, clean paragraphs.
+
+Class: ${className}
+Subject: ${subject}
+Chapter: ${chapter || "General"}
+Language: ${language}
+
+CONTEXT:
+${context}
+
+STUDENT DOUBT:
+${question}
+
+Answer the doubt clearly and concisely in ${language}.
+`;
 
     try {
         return await callAIText(prompt, 'deepseek');

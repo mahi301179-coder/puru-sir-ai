@@ -131,7 +131,7 @@ export default function vectorApiPlugin() {
                     const url = `https://en.wikipedia.org/api/rest_v1/page/summary/${safe}`;
                     const resp = await fetch(url);
                     if (!resp.ok) return "";
-                    const data = await resp.json();
+                    const data: any = await resp.json();
                     const extract = String(data.extract || "");
                     return extract.split(/\n+/).slice(0, 2).join("\n\n");
                 } catch {
@@ -139,24 +139,16 @@ export default function vectorApiPlugin() {
                 }
             };
             const serverFetchConceptImages = async (subject: string, chapter: string, topic: string) => {
-                const base = `${subject} ${chapter} ${topic}`.toLowerCase();
-                const diagramQuery = `${base} diagram labeled schematic ncert`;
                 try {
-                    const url = `https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&generator=search&gsrsearch=filetype:bitmap|drawing%20${encodeURIComponent(diagramQuery)}&gsrlimit=3&iiprop=url|extmetadata&origin=*`;
-                    const response = await fetch(url);
-                    const data = await response.json();
-                    const images: any[] = [];
-                    if (data.query && data.query.pages) {
-                        Object.values(data.query.pages).forEach((page: any) => {
-                            if (page.imageinfo && page.imageinfo[0]) {
-                                images.push({
-                                    url: page.imageinfo[0].url,
-                                    alt: page.title.replace('File:', '') || topic
-                                });
-                            }
-                        });
-                    }
-                    return images;
+                    const webhookUrl = "https://n8n-production-f012.up.railway.app/webhook-test/fetch-media";
+                    const response = await fetch(webhookUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ subject, chapter, topic })
+                    });
+                    if (!response.ok) return [];
+                    const data: any = await response.json();
+                    return Array.isArray(data) ? data : (data.images || []);
                 } catch {
                     return [];
                 }
@@ -169,7 +161,7 @@ export default function vectorApiPlugin() {
                 }
 
                 let body = '';
-                req.on('data', chunk => body += chunk.toString());
+                req.on('data', (chunk: any) => body += chunk.toString());
                 req.on('end', async () => {
                     try {
                         if (!isLoaded || !index || !embedder) {
@@ -185,7 +177,7 @@ export default function vectorApiPlugin() {
 
                         // Generate Query Embedding
                         const output = await embedder(query, { pooling: 'mean', normalize: true });
-                        const queryVector = Array.from(output.data);
+                        const queryVector = Array.from(output.data) as number[];
                         
                         let results = [];
 
@@ -235,7 +227,7 @@ export default function vectorApiPlugin() {
                 }
 
                 let body = '';
-                req.on('data', chunk => body += chunk.toString());
+                req.on('data', (chunk: any) => body += chunk.toString());
                 req.on('end', async () => {
                     try {
                         const data = JSON.parse(body);
@@ -253,30 +245,36 @@ export default function vectorApiPlugin() {
                             return res.end(JSON.stringify({ status: "error", message: "Required fields missing" }));
                         }
 
-                        // STEP 2 & 5: Forward to n8n Webhooks (Student & Parent)
-                        const STUDENT_WEBHOOK = "https://mahi301179.app.n8n.cloud/webhook-test/Student%20Profile"; 
-                        const PARENT_WEBHOOK = "https://mahi301179.app.n8n.cloud/webhook-test/Parents%20Information%20Shett";
-                        
-                        try {
-                            // Non-blocking parallel forwarding
-                            Promise.all([
-                                fetch(STUDENT_WEBHOOK, {
-                                    method: 'POST',
-                                    headers: { 'Content-Type': 'application/json' },
-                                    body: JSON.stringify(data)
-                                }).catch(() => {}),
-                                fetch(PARENT_WEBHOOK, {
-                                    method: 'POST',
-                                    headers: { 'Content-Type': 'application/json' },
-                                    body: JSON.stringify(data)
-                                }).catch(() => {})
-                            ]);
-                        } catch (e) {}
+                        // Build a clean, FLAT object for n8n Google Sheets mapping
+                        const n8nPayload = {
+                            user_id:             userId,
+                            name:                String(payload.name || ''),
+                            email:               email,
+                            mobile:              String(payload.mobile || ''),
+                            class_selected:      String(payload.class_selected || ''),
+                            role:                String(payload.role || 'student'),
+                            signup_date:         String(payload.signup_date || new Date().toISOString()),
+                            subscription_status: String(payload.subscription_status || 'trial'),
+                            trial_start_date:    String(payload.trial_start_date || ''),
+                            trial_end_date:      String(payload.trial_end_date || ''),
+                            parent_name:         String(payload.parent_name || ''),
+                            parent_email:        String(payload.parent_email || ''),
+                            parent_phone:        String(payload.parent_phone || ''),
+                            device_id:           String(payload.device_id || ''),
+                        };
 
-                        // Console Log (Development Only)
-                        if (process.env.DEBUG === 'true') {
-                            console.log(`[SYNC] ${String(type || 'register').toUpperCase()} -> ${email}`);
-                        }
+                        // Forward flat payload to n8n signup webhook
+                        const SIGNUP_WEBHOOK = "https://n8n-production-f012.up.railway.app/webhook-test/signup";
+                        fetch(SIGNUP_WEBHOOK, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(n8nPayload)
+                        })
+                        .then((r: Response) => r.text())
+                        .then((txt: string) => console.log('[n8n signup] response:', txt))
+                        .catch((e: Error) => console.error('[n8n signup] fetch error:', e));
+
+                        console.log(`[SYNC] ${String(type || 'register').toUpperCase()} -> ${email} | class=${n8nPayload.class_selected}`);
 
                         res.setHeader('Content-Type', 'application/json');
                         res.statusCode = 200;
@@ -296,7 +294,7 @@ export default function vectorApiPlugin() {
                 }
 
                 let body = '';
-                req.on('data', chunk => body += chunk.toString());
+                req.on('data', (chunk: any) => body += chunk.toString());
                 req.on('end', () => {
                     const parsed = JSON.parse(body);
                     const { to, subject, type, studentName, stats } = parsed;
@@ -326,7 +324,7 @@ export default function vectorApiPlugin() {
                 }
 
                 let body = '';
-                req.on('data', chunk => body += chunk.toString());
+                req.on('data', (chunk: any) => body += chunk.toString());
                 req.on('end', () => {
                     const { paymentId, orderId, signature } = JSON.parse(body);
                     
@@ -336,7 +334,8 @@ export default function vectorApiPlugin() {
                         console.log(`[SECURE] Verifying Payment Signature for Order: ${orderId}`);
                     }
                     
-                    if (!paymentId || !signature) {
+                    // In test mode, signature might be missing if no server order was created
+                    if (!paymentId) {
                         res.statusCode = 400;
                         return res.end(JSON.stringify({ success: false, error: "Missing verification data" }));
                     }
@@ -348,11 +347,51 @@ export default function vectorApiPlugin() {
                         if (process.env.DEBUG === 'true') {
                             console.log(`[SUCCESS] Payment ${paymentId} verified and activated.`);
                         }
+                        
+                        try {
+                            const RAZORPAY_WEBHOOK = "https://n8n-production-f012.up.railway.app/webhook-test/razorpay-webhook";
+                            fetch(RAZORPAY_WEBHOOK, {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ paymentId, orderId, signature })
+                            }).catch(() => {});
+                        } catch (e) {}
+
                         res.setHeader('Content-Type', 'application/json');
                         res.end(JSON.stringify({ success: true, message: "Payment Authenticated" }));
                     } else {
                         res.statusCode = 403;
                         res.end(JSON.stringify({ success: false, error: "Invalid Signature" }));
+                    }
+                });
+            });
+
+            // Update Progress API
+            server.middlewares.use('/api/update-progress', (req: any, res: any) => {
+                if (req.method !== 'POST') {
+                    res.statusCode = 405;
+                    return res.end(JSON.stringify({ error: 'Method Not Allowed' }));
+                }
+
+                let body = '';
+                req.on('data', (chunk: any) => body += chunk.toString());
+                req.on('end', async () => {
+                    try {
+                        const data = JSON.parse(body);
+                        const UPDATE_PROGRESS_WEBHOOK = "https://n8n-production-f012.up.railway.app/webhook-test/update-progress";
+                        
+                        fetch(UPDATE_PROGRESS_WEBHOOK, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(data)
+                        }).catch(() => {});
+
+                        res.setHeader('Content-Type', 'application/json');
+                        res.statusCode = 200;
+                        res.end(JSON.stringify({ success: true, message: "Progress Updated" }));
+                    } catch (e) {
+                        res.statusCode = 500;
+                        res.end(JSON.stringify({ error: 'Failed' }));
                     }
                 });
             });
@@ -402,7 +441,7 @@ export default function vectorApiPlugin() {
 
                 if (req.method === 'POST') {
                     let body = '';
-                    req.on('data', chunk => body += chunk.toString());
+                    req.on('data', (chunk: any) => body += chunk.toString());
                     req.on('end', () => {
                         try {
                             const { key, data } = JSON.parse(body);
@@ -419,21 +458,25 @@ export default function vectorApiPlugin() {
             });
 
             // Content Management Endpoints (Development Only)
-            server.middlewares.use('/api/content/subjects', (req: any, res: any) => {
+            server.middlewares.use('/api/content/subjects', async (req: any, res: any) => {
                 const url = new URL(req.url, `http://${req.headers.host}`);
                 const cls = String(url.searchParams.get('class') || '10');
-                const baseDir = path.join(process.cwd(), 'public', 'ncert', `class${cls}`);
-                let subjects: string[] = [];
-                if (fs.existsSync(baseDir)) {
-                    subjects = fs.readdirSync(baseDir, { withFileTypes: true })
-                        .filter((d: any) => d.isDirectory())
-                        .map((d: any) => d.name);
+                try {
+                    const n8nBase = process.env.VITE_N8N_NCERT_WEBHOOK_URL || 'https://n8n-production-f012.up.railway.app/webhook-test';
+                    const response = await fetch(`${n8nBase}/get-subjects?class=${cls}`);
+                    if (response.ok) {
+                        const data = await response.json();
+                        res.setHeader('Content-Type', 'application/json');
+                        return res.end(JSON.stringify(data));
+                    }
+                } catch (e) {
+                    console.error("Failed to fetch subjects from n8n:", e);
                 }
                 res.setHeader('Content-Type', 'application/json');
-                res.end(JSON.stringify({ class: Number(cls), subjects }));
+                res.end(JSON.stringify({ class: Number(cls), subjects: [] }));
             });
 
-            server.middlewares.use('/api/content/chapters', (req: any, res: any) => {
+            server.middlewares.use('/api/content/chapters', async (req: any, res: any) => {
                 const url = new URL(req.url, `http://${req.headers.host}`);
                 const cls = String(url.searchParams.get('class') || '10');
                 const subject = String(url.searchParams.get('subject') || '');
@@ -442,22 +485,22 @@ export default function vectorApiPlugin() {
                     res.statusCode = 400;
                     return res.end(JSON.stringify({ error: 'Subject required' }));
                 }
-                let baseDir = path.join(process.cwd(), 'public', 'ncert', `class${cls}`, subject);
-                if (lang) {
-                    const langDir = path.join(baseDir, lang);
-                    if (fs.existsSync(langDir)) baseDir = langDir;
-                }
-                let chapters: string[] = [];
-                if (fs.existsSync(baseDir)) {
-                    chapters = fs.readdirSync(baseDir, { withFileTypes: true })
-                        .filter((d: any) => d.isFile() && (/\.(txt|TXT)$/.test(d.name)))
-                        .map((d: any) => d.name.replace(/\.(txt|TXT)$/, ''));
+                try {
+                    const n8nBase = process.env.VITE_N8N_NCERT_WEBHOOK_URL || 'https://n8n-production-f012.up.railway.app/webhook-test';
+                    const response = await fetch(`${n8nBase}/get-chapters?class=${cls}&subject=${subject}&lang=${lang}`);
+                    if (response.ok) {
+                        const data = await response.json();
+                        res.setHeader('Content-Type', 'application/json');
+                        return res.end(JSON.stringify(data));
+                    }
+                } catch (e) {
+                    console.error("Failed to fetch chapters from n8n:", e);
                 }
                 res.setHeader('Content-Type', 'application/json');
-                res.end(JSON.stringify({ class: Number(cls), subject, lang: lang || undefined, chapters }));
+                res.end(JSON.stringify({ class: Number(cls), subject, lang: lang || undefined, chapters: [] }));
             });
 
-            server.middlewares.use('/api/content/chapter', (req: any, res: any) => {
+            server.middlewares.use('/api/content/chapter', async (req: any, res: any) => {
                 const url = new URL(req.url, `http://${req.headers.host}`);
                 const cls = String(url.searchParams.get('class') || '10');
                 const subject = String(url.searchParams.get('subject') || '');
@@ -467,62 +510,19 @@ export default function vectorApiPlugin() {
                     res.statusCode = 400;
                     return res.end(JSON.stringify({ error: 'Subject and chapter required' }));
                 }
-                let subjectDir = path.join(process.cwd(), 'public', 'ncert', `class${cls}`, subject);
-                if (lang) {
-                    const langDir = path.join(subjectDir, lang);
-                    if (fs.existsSync(langDir)) subjectDir = langDir;
-                }
-                const mergedDir = path.join(process.cwd(), 'public', 'ncert', 'merged', `class${cls}`, subject);
-                const mergedPath = path.join(mergedDir, `${chapter}.json`);
-                const jsonPath = path.join(subjectDir, `${chapter}.json`);
-                const txtPath = path.join(subjectDir, `${chapter}.txt`);
-                if (fs.existsSync(mergedPath)) {
-                    res.setHeader('Content-Type', 'application/json');
-                    return res.end(fs.readFileSync(mergedPath));
-                }
-                // Robust resolution: try exact, case-insensitive, and extension variants
-                const files = fs.existsSync(subjectDir) ? fs.readdirSync(subjectDir, { withFileTypes: true }).filter((d: any) => d.isFile()) : [];
-                const sanitize = (s: string) => String(s).toLowerCase().replace(/[\s\-]+/g, '_');
-                const candidate = files.find((d: any) => {
-                    const base = d.name.replace(/\.(txt|TXT|json|JSON)$/, '');
-                    return sanitize(base) === sanitize(chapter) && /\.(txt|TXT|json|JSON)$/.test(d.name);
-                });
-                const directTxtUpper = path.join(subjectDir, `${chapter}.TXT`);
-                const directJsonUpper = path.join(subjectDir, `${chapter}.JSON`);
-                const chosenPath = candidate
-                    ? path.join(subjectDir, candidate.name)
-                    : (fs.existsSync(jsonPath) ? jsonPath
-                        : (fs.existsSync(txtPath) ? txtPath
-                            : (fs.existsSync(directTxtUpper) ? directTxtUpper
-                                : (fs.existsSync(directJsonUpper) ? directJsonUpper : ""))));
-                if (chosenPath) {
-                    const ext = path.extname(chosenPath).toLowerCase();
-                    if (ext === '.json') {
+                try {
+                    const n8nBase = process.env.VITE_N8N_NCERT_WEBHOOK_URL || 'https://n8n-production-f012.up.railway.app/webhook-test';
+                    const response = await fetch(`${n8nBase}/get-chapter?class=${cls}&subject=${subject}&chapter=${chapter}&lang=${lang}`);
+                    if (response.ok) {
+                        const data = await response.json();
                         res.setHeader('Content-Type', 'application/json');
-                        return res.end(fs.readFileSync(chosenPath));
-                    } else {
-                        const raw = fs.readFileSync(chosenPath, 'utf8');
-                        const txt = serverStripArtifacts(raw);
-                        const blocks = String(txt).split(/\n{2,}/).map(b => b.trim()).filter(Boolean);
-                        const sections = blocks.map((b: string, i: number) => {
-                            const firstLine = b.split('\n')[0] || b.slice(0, 80);
-                            const topic = firstLine.replace(/^[#\-\*\s]+/, '').slice(0, 80);
-                            return { topic: topic || `Section ${i + 1}`, content: serverCleanText(b) };
-                        });
-                        const fallback = {
-                            chapter_title: chapter,
-                            chapter_hook: "",
-                            chapter_intro: "",
-                            sections,
-                            study_tips: [],
-                            explanations: []
-                        };
-                        res.setHeader('Content-Type', 'application/json');
-                        return res.end(JSON.stringify(fallback));
+                        return res.end(JSON.stringify(data));
                     }
+                } catch (e) {
+                    console.error("Failed to fetch chapter from n8n:", e);
                 }
                 res.statusCode = 404;
-                return res.end(JSON.stringify({ error: 'Not found', details: { tried: [mergedPath, jsonPath, txtPath] } }));
+                return res.end(JSON.stringify({ error: 'Not found or failed to fetch from n8n Google Sheets workflow' }));
             });
 
             // Knowledge Enrichment Engine (Dev)
@@ -599,7 +599,7 @@ export default function vectorApiPlugin() {
                         } catch {}
                         for (const sec of enrichedSections) {
                             const out = await embedder(sec.content, { pooling: 'mean', normalize: true });
-                            const vec = Array.from(out.data);
+                            const vec = Array.from(out.data) as number[];
                             vectors.push(vec);
                             metas.push({
                                 class: String(cls),

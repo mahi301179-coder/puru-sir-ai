@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,7 +18,7 @@ export default function Signup() {
   const [isLoading, setIsLoading] = useState(false);
   const [role, setRole] = useState<'student' | 'parent' | 'teacher'>('student');
   const formRef = useRef<HTMLFormElement>(null);
-  (window as any).React.useEffect(() => {
+  useEffect(() => {
     const preselect = (location.state as any)?.classPreselect as string | undefined;
     if (preselect) {
       setClassNum(preselect);
@@ -38,12 +38,9 @@ export default function Signup() {
     const linkedEmail = formData.get("linkedEmail") as string;
     const parentName = formData.get("parentName") as string;
     const parentPhone = formData.get("parentPhone") as string;
-    const city = formData.get("city") as string;
-    const state = formData.get("state") as string;
-    const country = formData.get("country") as string;
     return {
       name, email, mobile, password, parentEmail, linkedEmail,
-      parentName, parentPhone, city, state, country
+      parentName, parentPhone
     };
   };
 
@@ -51,15 +48,12 @@ export default function Signup() {
     setIsLoading(true);
     const form = formRef.current;
     if (!form) { setIsLoading(false); return; }
-    const { name, email, mobile, password, parentEmail, linkedEmail, parentName, parentPhone, city, state, country } = buildFormData(form);
+    const { name, email, mobile, password, parentEmail, linkedEmail, parentName, parentPhone } = buildFormData(form);
 
     try {
       const user = signupUser(name, email, mobile, password, classNum, parentEmail, role, linkedEmail, {
           parent_name: parentName,
-          parent_phone: parentPhone,
-          city,
-          state,
-          country
+          parent_phone: parentPhone
       }, { skipTrial: false });
 
       toast.info(`Verification link sent to ${email}.`);
@@ -90,15 +84,12 @@ export default function Signup() {
     setIsLoading(true);
     const form = formRef.current;
     if (!form) { setIsLoading(false); return; }
-    const { name, email, mobile, password, parentEmail, linkedEmail, parentName, parentPhone, city, state, country } = buildFormData(form);
+    const { name, email, mobile, password, parentEmail, linkedEmail, parentName, parentPhone } = buildFormData(form);
 
     try {
       signupUser(name, email, mobile, password, classNum, parentEmail, role, linkedEmail, {
         parent_name: parentName,
-        parent_phone: parentPhone,
-        city,
-        state,
-        country
+        parent_phone: parentPhone
       }, { skipTrial: true });
 
       toast.success("Account created. Complete payment to activate subscription.");
@@ -144,11 +135,7 @@ export default function Signup() {
             <div><Label htmlFor="mobile">Mobile Number</Label><Input id="mobile" name="mobile" type="tel" placeholder="Enter mobile number" required pattern="[0-9]{10}" /></div>
             <div><Label htmlFor="password">Password</Label><Input id="password" name="password" type="password" placeholder="Min 8 characters" minLength={8} required /></div>
             
-            <div className="grid grid-cols-2 gap-4 pt-2">
-                <div><Label htmlFor="city">City</Label><Input id="city" name="city" placeholder="e.g. Mumbai" required /></div>
-                <div><Label htmlFor="state">State</Label><Input id="state" name="state" placeholder="e.g. Maharashtra" required /></div>
-            </div>
-            <div><Label htmlFor="country">Country</Label><Input id="country" name="country" placeholder="e.g. India" defaultValue="India" required /></div>
+
 
             {role === 'student' && (
               <div className="space-y-4 pt-4 border-t border-slate-100">
@@ -177,11 +164,11 @@ export default function Signup() {
               </div>
             )}
             
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2">
+            <div className="flex flex-col gap-3 pt-4">
               <Button 
                 type="button" 
                 onClick={handleTrialSignup}
-                className="w-full gradient-primary border-0 text-primary-foreground h-14 rounded-2xl font-black uppercase tracking-widest text-xs" 
+                className="w-full gradient-primary border-0 text-primary-foreground h-14 rounded-2xl font-black uppercase tracking-widest text-xs sm:text-sm" 
                 size="lg" 
                 disabled={isLoading || (role === 'student' && !classNum)}
               >
@@ -191,7 +178,7 @@ export default function Signup() {
                 type="button" 
                 variant="outline"
                 onClick={handlePaidSignup}
-                className="w-full h-14 rounded-2xl font-black uppercase tracking-widest text-xs" 
+                className="w-full h-14 rounded-2xl font-black uppercase tracking-widest text-xs sm:text-sm whitespace-normal" 
                 size="lg" 
                 disabled={isLoading || (role === 'student' && !classNum)}
               >

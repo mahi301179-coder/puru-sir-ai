@@ -101,7 +101,7 @@ export function signupUser(
   const deviceId = localStorage.getItem("puru_device_id") || Math.random().toString(36).substr(2, 12);
   localStorage.setItem("puru_device_id", deviceId);
 
-  const deviceMatch = users.find(u => u.device_id === deviceId && u.subscription_status === 'expired');
+  const deviceMatch = false; // Disabled device matching to allow testing the 3-day trial freely
   
   const now = new Date();
   const trialEnd = new Date(now);

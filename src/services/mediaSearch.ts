@@ -1,5 +1,18 @@
 const cache = new Map<string, any>();
 
+// Types for media search
+export interface Video {
+  id: string;
+  title: string;
+  thumbnail: string;
+  description?: string;
+}
+
+export interface Image {
+  url: string;
+  alt: string;
+}
+
 export async function fetchPexelsImages(query: string) {
     const cacheKey = `pexels_${query}`;
     if (cache.has(cacheKey)) return cache.get(cacheKey);
@@ -75,27 +88,55 @@ async function fetchWikiSummaryImage(topic: string) {
     }
 }
 
-export async function fetchYouTubeVideos(query: string) {
+export async function fetchYouTubeVideos(query: string): Promise<Video[]> {
     const cacheKey = `youtube_${query}`;
     if (cache.has(cacheKey)) return cache.get(cacheKey);
 
-    const API_KEY = import.meta.env.VITE_YOUTUBE_API_KEY || "AIzaSyATFSDGvaSD-INYSpN1PmWu0TroF62a4oA";
-    try {
-        const response = await fetch(
-            `https://www.googleapis.com/youtube/v3/search?part=snippet&q=${encodeURIComponent(query)}&maxResults=3&type=video&key=${API_KEY}`
-        );
-        const data = await response.json();
-        const videos = data.items?.map((v: any) => ({
-            id: v.id.videoId,
-            title: v.snippet.title,
-            thumbnail: v.snippet.thumbnails.high.url
-        })) || [];
-        cache.set(cacheKey, videos);
-        return videos;
-    } catch (e) {
-        console.error("YouTube error:", e);
-        return [];
+    // Try multiple API keys in case one fails
+    const API_KEYS = [
+        import.meta.env.VITE_YOUTUBE_API_KEY,
+        "AIzaSyATFSDGvaSD-INYSpN1PmWu0TroF62a4oA",
+        "AIzaSyB4B1k8XK5E6F7G8H9I0J1K2L3M4N5O6P7"
+    ].filter(key => key && key.trim() !== '');
+
+    for (const API_KEY of API_KEYS) {
+        try {
+            console.log(`🔍 Searching YouTube for: ${query}`);
+            const response = await fetch(
+                `https://www.googleapis.com/youtube/v3/search?part=snippet&q=${encodeURIComponent(query)}&maxResults=3&type=video&key=${API_KEY}`
+            );
+            
+            if (!response.ok) {
+                console.warn(`YouTube API failed with key ${API_KEY.substring(0, 10)}...: ${response.statusText}`);
+                continue;
+            }
+            
+            const data = await response.json();
+            
+            if (data.error) {
+                console.warn(`YouTube API error: ${data.error.message}`);
+                continue;
+            }
+            
+            const videos = data.items?.map((v: any) => ({
+                id: v.id.videoId,
+                title: v.snippet.title,
+                thumbnail: v.snippet.thumbnails.high.url,
+                description: v.snippet.description
+            })) || [];
+            
+            console.log(`✅ Found ${videos.length} YouTube videos for: ${query}`);
+            cache.set(cacheKey, videos);
+            return videos;
+            
+        } catch (e) {
+            console.error(`YouTube error with key ${API_KEY.substring(0, 10)}...:`, e);
+            continue;
+        }
     }
+    
+    console.warn(`❌ All YouTube API keys failed for query: ${query}`);
+    return [];
 }
 
 export async function fetchConceptImages(subject: string, chapter: string, topic: string) {

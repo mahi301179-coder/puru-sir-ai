@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NCERT Teacher Engine</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>NCERT Education Engine</h1>
+            <p class="subtitle">Strictly NCERT content only · No examples · No storytelling</p>
+        </header>
+
+        <main>
+            <section class="topic-section">
+                <div class="input-group">
+                    <input 
+                        type="text" 
+                        id="topicInput" 
+                        placeholder="Enter chapter name (e.g., Photosynthesis)"
+                        autocomplete="off"
+                    >
+                    <button id="loadBtn">Load Chapter</button>
+                </div>
+                
+                <div id="chaptersList" class="chapters-list">
+                    <!-- Chapters will be loaded here -->
+                </div>
+            </section>
+
+            <section class="content-section" id="contentSection" style="display: none;">
+                <h2 id="chapterTitle"></h2>
+                <div id="chapterContent" class="chapter-content"></div>
+                
+                <hr class="divider">
+                
+                <!-- YouTube Videos Section -->
+                <section class="videos-section" id="videosSection">
+                    <h3><i class="fab fa-youtube"></i> Related Video Lessons</h3>
+                    <p class="note">Educational videos for better understanding</p>
+                    <div id="videosContainer" class="videos-container"></div>
+                </section>
+                
+                <hr class="divider">
+                
+                <!-- Ask Puru Sir Section -->
+                <section class="puru-section">
+                    <div class="puru-header">
+                        <i class="fas fa-chalkboard-teacher"></i>
+                        <h3>Ask Puru Sir</h3>
+                    </div>
+                    <p class="note">Get your doubts clarified strictly from NCERT content</p>
+                    
+                    <div class="doubt-container">
+                        <div class="input-group">
+                            <input 
+                                type="text" 
+                                id="questionInput" 
+                                placeholder="Type your question here..."
+                            >
+                            <button id="askBtn" class="ask-button">
+                                <i class="fas fa-paper-plane"></i> Ask
+                            </button>
+                        </div>
+                        
+                        <div id="answerContainer" class="answer-container" style="display: none;">
+                            <div class="puru-response">
+                                <div class="puru-icon">
+                                    <i class="fas fa-user-graduate"></i>
+                                </div>
+                                <div class="puru-message">
+                                    <strong>Puru Sir:</strong>
+                                    <div id="answerText"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </section>
+        </main>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

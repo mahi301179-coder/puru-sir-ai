@@ -80,9 +80,18 @@ export default function Index() {
               </Button>
             </motion.div>
           </motion.div>
-          <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.6, delay: 0.2 }} className="relative flex items-center justify-center">
-            <img src={heroIllustration} alt="Education illustration" className="w-full max-w-md animate-float" />
-            <div className="absolute -bottom-4 -right-4 md:bottom-8 md:right-0">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.6, delay: 0.2 }}
+            className="flex flex-col items-center justify-center gap-6"
+          >
+            <img
+              src={heroIllustration}
+              alt="Education illustration"
+              className="w-full max-w-md animate-float"
+            />
+            <div className="flex justify-center">
               <PuruAvatar size="md" state="waving" message="Hi! Ready to learn? 🎉" showBubble />
             </div>
           </motion.div>

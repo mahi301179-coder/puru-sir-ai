@@ -23,7 +23,7 @@ export default function Footer() {
         <div>
           <h4 className="mb-3 font-display text-sm font-bold text-foreground">Support</h4>
           <div className="flex flex-col gap-2 text-sm text-muted-foreground">
-            <a href="#" className="hover:text-primary">About Us</a>
+            <Link to="/about" className="hover:text-primary">About Us</Link>
             <a href="#" className="hover:text-primary">Contact</a>
             <a href="#" className="hover:text-primary">Privacy Policy</a>
             <a href="#" className="hover:text-primary">Terms of Use</a>

@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Puru Sir AI - NCERT Learning Platform</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            line-height: 1.6;
+            color: #1a1a1a;
+            background: linear-gradient(135deg, #f8fafc 0%, #e0f2fe 100%);
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+        
+        .header {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: 0 4px 24px rgba(0, 0, 0, 0.08);
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        
+        .logo-icon {
+            width: 48px;
+            height: 48px;
+            background: linear-gradient(135deg, #3b82f6 0%, #1e40af 100%);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 700;
+            font-size: 20px;
+        }
+        
+        .logo-text {
+            font-size: 24px;
+            font-weight: 700;
+            color: #1e40af;
+        }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            gap: 24px;
+            margin-bottom: 24px;
+        }
+        
+        .sidebar {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 4px 24px rgba(0, 0, 0, 0.08);
+            height: fit-content;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-label {
+            display: block;
+            font-weight: 500;
+            margin-bottom: 8px;
+            color: #374151;
+            font-size: 14px;
+        }
+        
+        .form-select {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            font-size: 14px;
+            background: white;
+            transition: border-color 0.2s;
+        }
+        
+        .form-select:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+        
+        .generate-btn {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #3b82f6 0%, #1e40af 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        .generate-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(59, 130, 246, 0.15);
+        }
+        
+        .generate-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .lesson-area {
+            background: white;
+            border-radius: 12px;
+            padding: 32px;
+            box-shadow: 0 4px 24px rgba(0, 0, 0, 0.08);
+            min-height: 500px;
+        }
+        
+        .lesson-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        
+        .lesson-title {
+            font-size: 24px;
+            font-weight: 700;
+            color: #1a1a1a;
+        }
+        
+        .language-selector {
+            display: flex;
+            gap: 8px;
+        }
+        
+        .language-btn {
+            padding: 8px 16px;
+            border: 1px solid #e5e7eb;
+            border-radius: 6px;
+            background: white;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+        
+        .language-btn.active {
+            background: #3b82f6;
+            color: white;
+            border-color: #3b82f6;
+        }
+        
+        .lesson-content {
+            line-height: 1.7;
+            font-size: 16px;
+        }
+        
+        .section {
+            margin-bottom: 32px;
+        }
+        
+        .section-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #1a1a1a;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .section-content {
+            color: #4b5563;
+            line-height: 1.7;
+        }
+        
+        .steps {
+            list-style: none;
+            padding: 0;
+        }
+        
+        .step {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 12px;
+            padding: 16px;
+            background: #f8fafc;
+            border-radius: 8px;
+            border-left: 4px solid #3b82f6;
+        }
+        
+        .step-number {
+            flex-shrink: 0;
+            width: 24px;
+            height: 24px;
+            background: #3b82f6;
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 12px;
+        }
+        
+        .example-box {
+            background: #fef3c7;
+            border: 1px solid #f59e0b;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 16px 0;
+        }
+        
+        .key-points {
+            background: #eff6ff;
+            border: 1px solid #dbeafe;
+            border-radius: 8px;
+            padding: 20px;
+        }
+        
+        .key-points ul {
+            list-style: none;
+            padding: 0;
+        }
+        
+        .key-points li {
+            padding: 8px 0;
+            border-bottom: 1px solid #dbeafe;
+        }
+        
+        .key-points li:last-child {
+            border-bottom: none;
+        }
+        
+        .videos-section {
+            margin-top: 32px;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #6b7280;
+        }
+        
+        .spinner {
+            width: 32px;
+            height: 32px;
+            border: 3px solid #e5e7eb;
+            border-top: 3px solid #3b82f6;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .error {
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            color: #dc2626;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+            
+            .container {
+                padding: 0 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <div class="logo">
+                <div class="logo-icon">PS</div>
+                <div class="logo-text">Puru Sir AI</div>
+            </div>
+            <div style="color: #6b7280; font-size: 14px;">NCERT Learning Platform for Classes 6-12</div>
+        </header>
+        
+        <div class="main-content">
+            <div class="sidebar">
+                <h2 style="margin-bottom: 20px; color: #1a1a1a;">Generate Lesson</h2>
+                
+                <div class="form-group">
+                    <label class="form-label">Class</label>
+                    <select id="classSelect" class="form-select">
+                        <option value="">Select Class</option>
+                        <option value="6">Class 6</option>
+                        <option value="7">Class 7</option>
+                        <option value="8">Class 8</option>
+                        <option value="9">Class 9</option>
+                        <option value="10">Class 10</option>
+                        <option value="11">Class 11</option>
+                        <option value="12">Class 12</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Subject</label>
+                    <select id="subjectSelect" class="form-select">
+                        <option value="">Select Subject</option>
+                        <option value="science">Science</option>
+                        <option value="mathematics">Mathematics</option>
+                        <option value="social_science">Social Science</option>
+                        <option value="english">English</option>
+                        <option value="hindi">Hindi</option>
+                        <option value="physics">Physics</option>
+                        <option value="chemistry">Chemistry</option>
+                        <option value="biology">Biology</option>
+                        <option value="history">History</option>
+                        <option value="geography">Geography</option>
+                        <option value="civics">Civics</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Chapter</label>
+                    <select id="chapterSelect" class="form-select">
+                        <option value="">Select Chapter</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Language</label>
+                    <div class="language-selector">
+                        <button class="language-btn active" data-lang="en">English</button>
+                        <button class="language-btn" data-lang="hi">हिंदी</button>
+                        <button class="language-btn" data-lang="mr">मराठी</button>
+                    </div>
+                </div>
+                
+                <button id="generateBtn" class="generate-btn" onclick="generateLesson()">
+                    Generate AI Lesson
+                </button>
+            </div>
+            
+            <div id="lessonArea" class="lesson-area">
+                <div class="loading" style="display: none;">
+                    <div class="spinner"></div>
+                    <p style="margin-top: 16px;">Generating your personalized lesson...</p>
+                </div>
+                
+                <div id="lessonContent" style="display: none;">
+                    <!-- Lesson content will be inserted here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentLesson = null;
+        
+        // Language switching
+        document.querySelectorAll('.language-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('.language-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+            });
+        });
+        
+        // Auto-load chapters based on subject
+        document.getElementById('subjectSelect').addEventListener('change', function() {
+            loadChapters(this.value);
+        });
+        
+        // Generate lesson
+        async function generateLesson() {
+            const className = document.getElementById('classSelect').value;
+            const subject = document.getElementById('subjectSelect').value;
+            const chapter = document.getElementById('chapterSelect').value;
+            const language = document.querySelector('.language-btn.active').dataset.lang;
+            
+            if (!className || !subject || !chapter) {
+                alert('Please select Class, Subject, and Chapter');
+                return;
+            }
+            
+            // Show loading
+            document.querySelector('.loading').style.display = 'block';
+            document.getElementById('lessonContent').style.display = 'none';
+            
+            try {
+                const response = await fetch('/api/lesson', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        className,
+                        subject,
+                        chapter,
+                        language,
+                        teachingStyle: 'interactive'
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    displayLesson(data.data);
+                } else {
+                    showError(data.error);
+                }
+                
+            } catch (error) {
+                showError('Failed to generate lesson: ' + error.message);
+            }
+        }
+        
+        function displayLesson(lesson) {
+            currentLesson = lesson;
+            
+            // Hide loading, show content
+            document.querySelector('.loading').style.display = 'none';
+            document.getElementById('lessonContent').style.display = 'block';
+            
+            const lessonContent = document.getElementById('lessonContent');
+            
+            const language = document.querySelector('.language-btn.active').dataset.lang;
+            const translations = {
+                hi: {
+                    intro: 'परिचय',
+                    concept: 'अवधारण',
+                    explanation: 'व्याख्या',
+                    steps: 'चरण',
+                    example: 'उदाहरण',
+                    keyPoints: 'मुख्य बिंदु',
+                    videos: 'शैक्षणाल वीडियो'
+                },
+                mr: {
+                    intro: 'प्रस्तावन',
+                    concept: 'संकल्पना',
+                    explanation: 'स्पषाट',
+                    steps: 'पायऱी',
+                    example: 'उदाहरणासाठी',
+                    keyPoints: 'मुख्य बिंदु',
+                    videos: 'व्हिडिओो'
+                }
+            };
+            
+            const t = translations[language] || translations.en;
+            
+            lessonContent.innerHTML = `
+                <div class="lesson-header">
+                    <h1 class="lesson-title">${lesson.concept || lesson.topic}</h1>
+                    <div class="language-selector">
+                        <span>${t.intro}duction</span>
+                    </div>
+                </div>
+                
+                ${lesson.introduction ? `
+                <div class="section">
+                    <h3 class="section-title">📚 ${t.intro}duction</h3>
+                    <div class="section-content">${lesson.introduction}</div>
+                </div>
+                ` : ''}
+                
+                ${lesson.explanation ? `
+                <div class="section">
+                    <h3 class="section-title">📖 ${t.explanation}</h3>
+                    <div class="section-content">${lesson.explanation}</div>
+                </div>
+                ` : ''}
+                
+                ${lesson.steps && lesson.steps.length > 0 ? `
+                <div class="section">
+                    <h3 class="section-title">📋 ${t.steps}</h3>
+                    <ul class="steps">
+                        ${lesson.steps.map((step, index) => `
+                            <li class="step">
+                                <div class="step-number">${index + 1}</div>
+                                <div>${step}</div>
+                            </li>
+                        `).join('')}
+                    </ul>
+                </div>
+                ` : ''}
+                
+                ${lesson.example ? `
+                <div class="section">
+                    <h3 class="section-title">💡 ${t.example}</h3>
+                    <div class="example-box">${lesson.example}</div>
+                </div>
+                ` : ''}
+                
+                ${lesson.key_points && lesson.key_points.length > 0 ? `
+                <div class="section">
+                    <h3 class="section-title">🎯 ${t.keyPoints}</h3>
+                    <div class="key-points">
+                        <ul>
+                            ${lesson.key_points.map(point => `<li>${point}</li>`).join('')}
+                        </ul>
+                    </div>
+                </div>
+                ` : ''}
+                
+                ${lesson.videos && lesson.videos.length > 0 ? `
+                <div class="videos-section">
+                    <h3 class="section-title">📹 ${t.videos}</h3>
+                    <div id="videoContainer"></div>
+                </div>
+                ` : ''}
+            `;
+            
+            // Load videos if available
+            if (lesson.videos && lesson.videos.length > 0) {
+                loadVideos(lesson.videos);
+            }
+        }
+        
+        function loadVideos(videos) {
+            const container = document.getElementById('videoContainer');
+            if (!container) return;
+            
+            container.innerHTML = videos.map(video => `
+                <div style="margin-bottom: 16px;">
+                    <h4 style="margin-bottom: 8px; color: #1a1a1a;">${video.title}</h4>
+                    <iframe width="100%" height="315" 
+                            src="https://www.youtube.com/embed/${video.videoId}" 
+                            frameborder="0" 
+                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
+                            allowfullscreen
+                            style="border-radius: 8px;">
+                    </iframe>
+                </div>
+            `).join('');
+        }
+        
+        function showError(message) {
+            document.querySelector('.loading').style.display = 'none';
+            document.getElementById('lessonContent').innerHTML = `
+                <div class="error">
+                    <h3>❌ Error</h3>
+                    <p>${message}</p>
+                    <button onclick="location.reload()" style="margin-top: 16px; padding: 12px 24px; background: #dc2626; color: white; border: none; border-radius: 6px; cursor: pointer;">
+                        Try Again
+                    </button>
+                </div>
+            `;
+        }
+        
+        function loadChapters(subject) {
+            const chapterSelect = document.getElementById('chapterSelect');
+            chapterSelect.innerHTML = '<option value="">Select Chapter</option>';
+            
+            // This would be populated from an API call to get chapters
+            // For now, adding some example chapters
+            const chapters = getChaptersForSubject(subject);
+            chapters.forEach(chapter => {
+                const option = document.createElement('option');
+                option.value = chapter;
+                option.textContent = chapter;
+                chapterSelect.appendChild(option);
+            });
+        }
+        
+        function getChaptersForSubject(subject) {
+            const chapterMap = {
+                'science': ['Matter in Our Surroundings', 'Separation of Substances', 'Motion', 'Force and Pressure'],
+                'mathematics': ['Number Systems', 'Polynomials', 'Coordinate Geometry', 'Linear Equations'],
+                'social_science': ['The French Revolution', 'Socialism in Europe', 'Nazism and Rise of Hitler', 'Forest Society'],
+                'english': ['Honeysuckle', 'The Sound of Music', 'Glimpses of India', 'The Little Girl'],
+                'physics': ['Physical World', 'Units and Measurement', 'Motion in a Straight Line', 'Laws of Motion'],
+                'chemistry': ['Matter in Our Surroundings', 'Atoms and Molecules', 'Structure of Atom', 'Periodic Table'],
+                'biology': ['The Fundamental Unit of Life', 'Tissues', 'Organisms', 'Why Do We Fall Ill'],
+                'history': ['How, When and Where', 'From Hunting to Farming', 'The First Cities', 'Early States'],
+                'geography': ['The Earth in the Solar System', 'Globe: Latitudes and Longitudes', 'Motions of the Earth'],
+                'civics': ['What is Democracy', 'Constitutional Design', 'Electoral Politics', 'Working of Institutions']
+            };
+            
+            return chapterMap[subject] || [];
+        }
+    </script>
+</body>
+</html>

@@ -14,10 +14,10 @@ export default {
     },
     extend: {
       fontFamily: {
-        sans: ["Nunito", "sans-serif"],
-        display: ["Poppins", "sans-serif"],
-        montserrat: ["Montserrat", "sans-serif"],
+        sans: ["Inter", "Roboto", "Open Sans", "sans-serif"],
+        display: ["Inter", "Roboto", "sans-serif"],
         inter: ["Inter", "sans-serif"],
+        roboto: ["Roboto", "sans-serif"],
         "open-sans": ["'Open Sans'", "sans-serif"],
       },
       colors: {
